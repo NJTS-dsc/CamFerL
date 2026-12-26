@@ -1,0 +1,25 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+*.apk
+*.aab
+# versiones antiguas que se conservan como historico (ver VERSIONES.md)
+!a16cam-0.2-candado.apk
+!a16cam-0.3-candado.apk
+!a16cam-0.4-candados.apk
+!a16cam-0.5-af-rapido.apk
+# respaldos locales y claves de firma: nunca al repo
+respaldo/
+*.bak
+*.bak_*
+*.jks
+*.keystore
+key.properties
+google-services.json
+app/release/
+.kotlin/
