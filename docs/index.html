@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CamFerL — descargar la última versión</title>
+<meta name="description" content="Descarga la última versión de CamFerL (APK) para Android 10 o superior.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0b0c0f;
+    color: #e9ecf1;
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 660px; margin: 0 auto; padding: 40px 20px 56px; }
+  .marca { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .rec { width: 14px; height: 14px; border-radius: 50%; background: #e0352b; box-shadow: 0 0 12px #e0352b88; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: .5px; }
+  .sub { margin: 6px 0 28px; color: #9aa3b2; }
+  .btn {
+    display: block; width: 100%; padding: 18px 22px; border-radius: 14px;
+    background: #e0352b; color: #fff; text-align: center; text-decoration: none;
+    font-size: 19px; font-weight: 700; letter-spacing: .3px;
+    box-shadow: 0 6px 24px #e0352b44;
+  }
+  .btn:hover, .btn:focus-visible { background: #f04a3f; }
+  .btn[aria-disabled="true"] { background: #333944; box-shadow: none; }
+  .meta { margin: 12px 0 0; text-align: center; color: #b9c2d0; font-size: 14px; min-height: 1.4em; }
+  .sha { margin: 6px 0 0; text-align: center; color: #7f8896; font-size: 11px; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
+  .aviso { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #3a2a12; color: #ffd48a; font-size: 14px; }
+  section { margin-top: 34px; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  ol, ul { margin: 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  .nota { color: #9aa3b2; font-size: 14px; margin-top: 12px; }
+  code { background: #181b21; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #1c2028; font-size: 14px; }
+  a { color: #ff8a80; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca"><span class="rec"></span><h1>CamFerL</h1></div>
+  <p class="sub">Cámara manual para Android 10 o superior · vídeo 4K · monitor WiFi</p>
+
+  <a id="dl" class="btn" href="#" rel="noopener">Descargar la última versión (APK)</a>
+  <p id="meta" class="meta">Buscando la última versión…</p>
+  <p id="sha" class="sha" hidden></p>
+  <p id="aviso" class="aviso" hidden></p>
+
+  <section>
+    <h2>Instalar en el móvil</h2>
+    <ol>
+      <li>Toca el botón. El APK se descarga directamente, sin cuenta.</li>
+      <li>Si el navegador lo pregunta, elige <b>Descargar de todos modos</b>.</li>
+      <li>Abre el archivo descargado. Si Android no deja, activa <b>Instalar apps desconocidas</b> para el navegador.</li>
+      <li>Instala, abre CamFerL y da el permiso de cámara.</li>
+    </ol>
+    <p class="nota">Requisitos: Android 10 o superior y cámara trasera. El micrófono solo se pide si activas el audio. La app no pide cuentas ni manda datos a servidores.</p>
+  </section>
+
+  <section>
+    <h2>Si ya tienes una versión instalada</h2>
+    <p>Toca el mismo botón y abre el APK. Android actualiza la app y conserva tus ajustes y tus vídeos. Solo pide reinstalar si la versión instalada se firmó con otra clave.</p>
+  </section>
+
+  <section>
+    <h2>Comprobar la descarga (opcional)</h2>
+    <p>El SHA-256 de <code>CamFerL.apk</code> aparece arriba cuando la release lo publica. En el móvil puedes verlo con cualquier app de archivos que muestre huellas; en el ordenador:</p>
+    <ul>
+      <li>Windows: <code>certutil -hashfile CamFerL.apk SHA256</code></li>
+      <li>Linux: <code>sha256sum CamFerL.apk</code></li>
+      <li>macOS: <code>shasum -a 256 CamFerL.apk</code></li>
+    </ul>
+  </section>
+
+  <footer>
+    <a id="repo" href="#">Código y notas de la versión en GitHub</a>
+  </footer>
+</main>
+<script>
+(function () {
+  var API = 'https://api.github.com';
+  // Nombre exacto del APK (vacio = el primer archivo .apk de la release).
+  var ASSET = '';
+  // Fuera de GitHub Pages (dominio propio), pon aqui "usuario/repo".
+  var REPO_FIJO = '';
+
+  function detectarRepo() {
+    try {
+      var q = new URLSearchParams(location.search).get('repo');
+      if (q && q.indexOf('/') > 0) return q;
+    } catch (e) {}
+    if (REPO_FIJO) return REPO_FIJO;
+    var h = location.hostname;
+    if (/\.github\.io$/i.test(h)) {
+      var u = h.split('.')[0];
+      var p = location.pathname.split('/').filter(Boolean);
+      return u + '/' + (p.length ? p[0] : u + '.github.io');
+    }
+    return '';
+  }
+
+  var dl = document.getElementById('dl');
+  var meta = document.getElementById('meta');
+  var sha = document.getElementById('sha');
+  var aviso = document.getElementById('aviso');
+  var repo = detectarRepo();
+  if (!repo) {
+    meta.textContent = '';
+    dl.setAttribute('aria-disabled', 'true');
+    dl.href = '#';
+    aviso.hidden = false;
+    aviso.textContent = 'Falta indicar el repositorio. Abre esta pagina con ?repo=usuario/repo o edita REPO_FIJO dentro del HTML.';
+    return;
+  }
+
+  var base = 'https://github.com/' + repo;
+  dl.href = base + '/releases/latest';
+  document.getElementById('repo').href = base;
+
+  fetch(API + '/repos/' + repo + '/releases/latest', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function (rel) {
+      var ver = String(rel.tag_name || '').replace(/^v/i, '');
+      var txt = ver ? 'Version ' + ver : 'Ultima version';
+      if (rel.published_at) {
+        var f = new Date(rel.published_at);
+        if (!isNaN(f)) {
+          txt += ' · ' + f.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+      }
+      var assets = rel.assets || [];
+      var apk = null;
+      for (var i = 0; i < assets.length; i++) {
+        if (ASSET && assets[i].name === ASSET) { apk = assets[i]; break; }
+        if (!apk && /\.apk$/i.test(assets[i].name)) apk = assets[i];
+      }
+      if (apk) {
+        dl.href = apk.browser_download_url;
+        if (apk.size) txt += ' · ' + (apk.size / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        if (apk.digest && String(apk.digest).indexOf('sha256:') === 0) {
+          sha.hidden = false;
+          sha.textContent = 'SHA-256 ' + String(apk.digest).slice(7);
+        }
+      }
+      meta.textContent = txt;
+    })
+    .catch(function () {
+      meta.textContent = 'Ultima version disponible en Releases';
+    });
+})();
+</script>
+</body>
+</html>
