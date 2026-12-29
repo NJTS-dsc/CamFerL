@@ -2090,14 +2090,7 @@ public class CameraEngine {
 
     /** Nombre del volumen de la tarjeta SD en MediaStore, o null si no hay tarjeta. */
     public String sdVolumeName() {
-        try {
-            for (String v : MediaStore.getExternalVolumeNames(activity)) {
-                if (!MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(v)) return v;
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "volumenes", e);
-        }
-        return null;
+        return StorageCompat.sdVolumeName(activity);
     }
 
     /** Bytes libres en la tarjeta SD; -1 si no hay tarjeta. */
@@ -2147,9 +2140,17 @@ public class CameraEngine {
                 String nn = (n == 1 ? base + ".mp4"
                         : base + "_parte" + (i + 1) + "de" + n + ".mp4");
                 try {
-                    ContentValues cv = new ContentValues();
-                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, nn);
-                    activity.getContentResolver().update(parts.get(i), cv, null, null);
+                    Uri pu = parts.get(i);
+                    if (StorageCompat.legacy() || (pu.getScheme() != null
+                            && "file".equals(pu.getScheme()))) {
+                        File old = new File(pu.getPath());
+                        File nf = new File(old.getParentFile(), nn);
+                        if (old.renameTo(nf)) StorageCompat.scan(activity, nf);
+                    } else {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.MediaColumns.DISPLAY_NAME, nn);
+                        activity.getContentResolver().update(pu, cv, null, null);
+                    }
                 } catch (Exception e) {
                     Log.w(TAG, "renombrar parte " + (i + 1), e);
                 }
@@ -2425,37 +2426,66 @@ public class CameraEngine {
         Uri uri = null;
         boolean toSd = false;
         try {
-            // si esta pedida la tarjeta SD y hay tarjeta, se guarda ahi; si no, a la interna
-            String sdVol = settings.storageTarget == 1 ? sdVolumeName() : null;
-            toSd = sdVol != null;
-            String vol = toSd ? sdVol : MediaStore.VOLUME_EXTERNAL_PRIMARY;
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-            v.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4");
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/CamFerL");
-            v.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            uri = activity.getContentResolver().insert(
-                    MediaStore.Video.Media.getContentUri(vol), v);
-            if (uri == null && toSd) {
-                Log.w(TAG, "la SD rechazo el video, vuelvo a la memoria interna");
-                toSd = false;
-                uri = activity.getContentResolver().insert(
-                        MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
-            }
-            lastSavedToSd = toSd;
-            if (chainPart > 0 && uri != null) chainUris.add(uri);
-            if (uri != null) {
-                try (OutputStream os = activity.getContentResolver().openOutputStream(uri);
-                     java.io.FileInputStream in = new java.io.FileInputStream(tmp)) {
-                    if (os != null) {
-                        byte[] buf = new byte[1 << 16];
-                        int n;
-                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            if (StorageCompat.legacy()) {
+                // Android 8/9: escritura directa a la carpeta publica + MediaScanner
+                boolean wantSd = settings.storageTarget == 1 && sdVolumeName() != null;
+                File dir = StorageCompat.videoDirLegacy(activity, wantSd);
+                try {
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        throw new java.io.IOException("no puedo crear " + dir);
+                    }
+                    File dst = new File(dir, name);
+                    copyFileTo(tmp, dst);
+                    toSd = wantSd && StorageCompat.isSdLegacy(activity, dir);
+                    uri = Uri.fromFile(dst);
+                    StorageCompat.scan(activity, dst);
+                } catch (Exception e) {
+                    // sin permiso de escritura: se guarda en la carpeta propia de la app
+                    Log.w(TAG, "guardar video publico", e);
+                    dir = new File(activity.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "CamFerL");
+                    if (dir != null) {
+                        dir.mkdirs();
+                        File dst = new File(dir, name);
+                        copyFileTo(tmp, dst);
+                        toSd = false;
+                        uri = Uri.fromFile(dst);
                     }
                 }
-                ContentValues done = new ContentValues();
-                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                activity.getContentResolver().update(uri, done, null, null);
+                lastSavedToSd = toSd;
+                if (chainPart > 0 && uri != null) chainUris.add(uri);
+            } else {
+                // si esta pedida la tarjeta SD y hay tarjeta, se guarda ahi; si no, a la interna
+                String sdVol = settings.storageTarget == 1 ? sdVolumeName() : null;
+                toSd = sdVol != null;
+                String vol = toSd ? sdVol : MediaStore.VOLUME_EXTERNAL_PRIMARY;
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/CamFerL");
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = activity.getContentResolver().insert(
+                        MediaStore.Video.Media.getContentUri(vol), v);
+                if (uri == null && toSd) {
+                    Log.w(TAG, "la SD rechazo el video, vuelvo a la memoria interna");
+                    toSd = false;
+                    uri = activity.getContentResolver().insert(
+                            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                }
+                lastSavedToSd = toSd;
+                if (chainPart > 0 && uri != null) chainUris.add(uri);
+                if (uri != null) {
+                    try (OutputStream os = activity.getContentResolver().openOutputStream(uri);
+                         java.io.FileInputStream in = new java.io.FileInputStream(tmp)) {
+                        if (os != null) {
+                            byte[] buf = new byte[1 << 16];
+                            int n;
+                            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                        }
+                    }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    activity.getContentResolver().update(uri, done, null, null);
+                }
             }
         } catch (Exception e) {
             Log.w(TAG, "guardar video", e);
@@ -2555,8 +2585,49 @@ public class CameraEngine {
         }
     }
 
+    private void copyFileTo(File src, File dst) throws Exception {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(src);
+             OutputStream os = new java.io.FileOutputStream(dst)) {
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        }
+    }
+
+    private OutputStream openOut(Uri uri) throws Exception {
+        if (uri.getScheme() != null && "file".equals(uri.getScheme())) {
+            return new FileOutputStream(new File(uri.getPath()));
+        }
+        return activity.getContentResolver().openOutputStream(uri);
+    }
+
     private void putDownload(String name, String mime, byte[] data) {
         try {
+            if (StorageCompat.legacy()) {
+                boolean wantSd = settings.storageTarget == 1 && sdVolumeName() != null;
+                File dir = StorageCompat.downloadDirLegacy(activity, wantSd);
+                try {
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        throw new java.io.IOException("no puedo crear " + dir);
+                    }
+                    File f = new File(dir, name);
+                    try (OutputStream os = new java.io.FileOutputStream(f)) {
+                        os.write(data);
+                    }
+                    StorageCompat.scan(activity, f);
+                } catch (Exception e) {
+                    Log.w(TAG, "descarga publica " + name, e);
+                    File alt = new File(activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "CamFerL");
+                    if (alt != null) {
+                        alt.mkdirs();
+                        File f = new File(alt, name);
+                        try (OutputStream os = new java.io.FileOutputStream(f)) {
+                            os.write(data);
+                        }
+                    }
+                }
+                return;
+            }
             // sidecar del giro: a la misma tarjeta donde fue el video, si hay
             String vol = MediaStore.VOLUME_EXTERNAL_PRIMARY;
             if (settings.storageTarget == 1) {
@@ -3309,7 +3380,7 @@ public class CameraEngine {
                 dng.setDescription("CamFerL RAW");
                 Uri uri = insert(name, "image/x-adobe-dng");
                 if (uri != null) {
-                    try (OutputStream os = activity.getContentResolver().openOutputStream(uri)) {
+                    try (OutputStream os = openOut(uri)) {
                         if (os != null) dng.writeImage(os, img);
                     }
                     publish(uri);
@@ -3336,7 +3407,7 @@ public class CameraEngine {
         Uri uri = insert(name, mime);
         if (uri != null) {
             try {
-                try (OutputStream os = activity.getContentResolver().openOutputStream(uri)) {
+                try (OutputStream os = openOut(uri)) {
                     if (os != null) {
                         os.write(data);
                     }
@@ -3363,6 +3434,17 @@ public class CameraEngine {
 
     private Uri insert(String name, String mime) {
         try {
+            if (StorageCompat.legacy()) {
+                File dir = StorageCompat.picturesDirLegacy();
+                if (!dir.exists() && !dir.mkdirs()) {
+                    dir = new File(activity.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "CamFerL");
+                    if (dir == null) return null;
+                    dir.mkdirs();
+                }
+                File f = new File(dir, name);
+                if (!f.exists() && !f.createNewFile()) return null;
+                return Uri.fromFile(f);
+            }
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
             v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
@@ -3378,6 +3460,10 @@ public class CameraEngine {
 
     private void publish(Uri uri) {
         try {
+            if (uri.getScheme() != null && "file".equals(uri.getScheme())) {
+                StorageCompat.scan(activity, new File(uri.getPath()));
+                return;
+            }
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.IS_PENDING, 0);
             activity.getContentResolver().update(uri, v, null, null);

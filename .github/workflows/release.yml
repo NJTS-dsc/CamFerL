@@ -54,17 +54,21 @@ jobs:
           mkdir -p dist
           VER="${GITHUB_REF_NAME#v}"
           cp app/build/outputs/apk/release/app-release.apk "dist/CamFerL-${VER}.apk"
-          sha256sum "dist/CamFerL-${VER}.apk"
+          (cd dist && sha256sum "CamFerL-${VER}.apk" > "CamFerL-${VER}.apk.sha256")
+          cat "dist/CamFerL-${VER}.apk.sha256"
 
       - name: Crear la release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/CamFerL-*.apk
+          files: |
+            dist/CamFerL-*.apk
+            dist/CamFerL-*.apk.sha256
           name: CamFerL ${{ github.ref_name }}
           body: |
             APK firmado de CamFerL.
 
-            - Requisitos: Android 10 o superior (API 29+).
+            - Requisitos: Android 8.0 o superior (API 26+).
             - Instalar: descarga el archivo `.apk` de abajo y ábrelo en el móvil. Si Android lo pide, activa «Instalar apps desconocidas».
+            - Verificar: `CamFerL-*.apk.sha256` trae la huella SHA-256 del APK.
             - Gratis y open source (MIT).
           generate_release_notes: true

@@ -4,28 +4,38 @@
 
 | Version | Estado | Paquete | Permisos | Red / monitor WiFi | Recomendacion |
 |---|---|---|---|---|---|
-| 0.31 | Actual | `org.camferl` | Camara, micro, red | Si, con filtros | Usar esta |
+| 0.32 | Actual | `org.camferl` | Camara, micro, red (+ almacenamiento en Android 8/9) | Si, con filtros | Usar esta |
+| 0.31 | Anterior | `org.camferl` | Camara, micro, red | Si, con filtros | Sustituida por 0.32 |
 | 0.30 | No se conserva | `org.camferl` | Camara, micro, red | Si, sin filtros | No distribuir |
 | 0.2 - 0.5 | Historico | `com.ferna.a16cam` | Camara, micro | No | Solo consulta |
 
-## Version actual recomendada: 0.31
+## Version actual recomendada: 0.32
 
-- Fecha: 26/12/2026.
+- Fecha: 29/12/2026.
 - Paquete: `org.camferl`.
-- APK: se obtiene compilando con `./gradlew assembleDebug` o se descarga de
-  Releases en GitHub.
+- APK: se obtiene compilando con `./gradlew assembleRelease` o se descarga de
+  Releases en GitHub (`CamFerL-0.32.apk`).
+- Cambios: baja el requisito a Android 8.0 o superior (API 26+). En Android
+  8 y 9 guarda videos, fotos y datos del giroscopio directamente en las
+  carpetas publicas con permiso de almacenamiento; en Android 10+ sigue con
+  MediaStore como hasta ahora.
 - Seguridad: el monitor WiFi exige una cabecera propia para ejecutar ordenes,
   rechaza peticiones cruzadas de navegador y nombres de host que no sean IP
   local. Sin CORS abierto. Mas detalle en [SECURITY.md](SECURITY.md).
-- Tambien anade respaldo para telefonos que solo tienen camara frontal y
-  escapa los textos del estado JSON.
+- Requisitos: Android 8.0 o superior (API 26+).
+
+## Version 0.31 (anterior)
+
+- Fecha: 26/12/2026.
 - Requisitos: Android 10 o superior (API 29+).
+- Anade respaldo para telefonos que solo tienen camara frontal y escapa los
+  textos del estado JSON. Mismo monitor WiFi con filtros de seguridad.
 
 ## Version 0.30 (no conservar)
 
 - Fecha del APK: 24/12/2026.
 - Tenia el monitor WiFi sin los filtros de seguridad de 0.31.
-- No se conserva el APK. Si tienes una copia, no la compartas: usa 0.31.
+- No se conserva el APK. Si tienes una copia, no la compartas: usa 0.32.
 
 ## Versiones antiguas (historicas, sin soporte)
 
@@ -54,5 +64,5 @@ se pueden instalar a la vez que la version actual.
 - Son versiones antiguas y no tienen soporte ni los arreglos posteriores
   (camara lenta, giroscopio, bloques, galeria, monitor, etc.).
 - No se puede garantizar que esten libres de errores locales propios de una
-  version antigua. Para uso diario, usa 0.31.
+  version antigua. Para uso diario, usa 0.32.
 - Verifica el SHA-256 antes de instalar una copia. Si no coincide, no la uses.

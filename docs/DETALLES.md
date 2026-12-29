@@ -3,7 +3,7 @@
 Todo lo que hay debajo de la superficie: lo que la app mide en cada teléfono, cómo graba, cómo se compila y qué límites tiene.
 [Volver al README](../README.md)
 
-App de cámara para Android 10 y superiores, con controles manuales, open gate,
+App de cámara para Android 8.0 y superiores, con controles manuales, open gate,
 giroscopio y monitor WiFi. Escrita en Java + Camera2, sin dependencias ni Android
 Studio. Se probó primero en un Galaxy A16 5G y se adapta a lo que anuncie cada
 teléfono.
@@ -172,7 +172,7 @@ INFO, y con SONDA se mide empiricamente que obedece.
 
 | Nivel del HAL | Que da en CamFerL |
 |---|---|
-| Cualquiera (Android 10+) | Preview, video y HUD completos; resolucion y fps segun los tamanos que el telefono anuncie; HEVC si hay encoder, si no H.264 |
+| Cualquiera (Android 8.0+) | Preview, video y HUD completos; resolucion y fps segun los tamanos que el telefono anuncie; HEVC si hay encoder, si no H.264 |
 | LIMITED (p. ej. Galaxy A16 5G) | Manual empirico segun la sonda (ISO/obturacion, foco por dioptrias, WB por ganancias), 4K a 30 fps, sin RAW |
 | FULL con MANUAL_SENSOR | ISO y obturacion manuales de verdad, foco manual, WB por ganancias |
 | LEVEL_3 / FULL con RAW | Todo lo anterior + fotos DNG (interruptor RAW en Ajustes, solo modo FOTO) y, si el tamano lo soporta segun su duracion minima de frame, 4K a 60 fps |

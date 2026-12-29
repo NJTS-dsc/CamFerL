@@ -308,10 +308,16 @@ public class MainActivity extends Activity implements CameraEngine.Listener {
         boolean audioOk = !wantAudio
                 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         engine.setAudioGranted(audioOk);
-        if (!camOk || !audioOk) {
-            requestPermissions(wantAudio
-                    ? new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}
-                    : new String[]{Manifest.permission.CAMERA}, REQ_PERMS);
+        // Android 8/9 necesita permiso de escritura para guardar en Movies/Pictures
+        boolean storeOk = Build.VERSION.SDK_INT >= 29
+                || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        == PackageManager.PERMISSION_GRANTED;
+        if (!camOk || !audioOk || !storeOk) {
+            java.util.ArrayList<String> need = new java.util.ArrayList<>();
+            if (!camOk) need.add(Manifest.permission.CAMERA);
+            if (!audioOk) need.add(Manifest.permission.RECORD_AUDIO);
+            if (!storeOk) need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            requestPermissions(need.toArray(new String[0]), REQ_PERMS);
         }
     }
 
@@ -2786,17 +2792,35 @@ public class MainActivity extends Activity implements CameraEngine.Listener {
         }).start();
     }
 
+    private static int parseInt(String s) {
+        if (s == null) return 0;
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return 0; }
+    }
+
     /** name, subinfo, uri, size, durMs, "WxH" por fila (Movies/CamFerL). */
     private java.util.List<String[]> queryVideos() {
         java.util.List<String[]> out = new java.util.ArrayList<>();
         try {
-            String[] proj = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
-                    MediaStore.MediaColumns.SIZE, MediaStore.Video.Media.DURATION,
-                    MediaStore.Video.Media.WIDTH, MediaStore.Video.Media.HEIGHT};
+            boolean legacy = Build.VERSION.SDK_INT < 29;
+            String[] proj;
+            String sel;
+            String[] args;
+            if (legacy) {
+                proj = new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+                        MediaStore.MediaColumns.SIZE, MediaStore.Video.Media.DURATION,
+                        MediaStore.MediaColumns.DATA};
+                sel = MediaStore.MediaColumns.DATA + " LIKE ?";
+                args = new String[]{"%Movies/CamFerL%"};
+            } else {
+                proj = new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+                        MediaStore.MediaColumns.SIZE, MediaStore.Video.Media.DURATION,
+                        MediaStore.Video.Media.WIDTH, MediaStore.Video.Media.HEIGHT};
+                sel = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?";
+                args = new String[]{"%CamFerL%"};
+            }
             try (Cursor c = getContentResolver().query(
                     MediaStore.Video.Media.EXTERNAL_CONTENT_URI, proj,
-                    MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?",
-                    new String[]{"%CamFerL%"},
+                    sel, args,
                     MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
                 if (c != null) {
                     while (c.moveToNext()) {
@@ -2804,7 +2828,25 @@ public class MainActivity extends Activity implements CameraEngine.Listener {
                         String name = c.getString(1);
                         long size = c.getLong(2);
                         long dur = c.getLong(3);
-                        int w = c.getInt(4), h = c.getInt(5);
+                        int w = 0, h = 0;
+                        if (legacy) {
+                            String path = c.getString(4);
+                            MediaMetadataRetriever r = new MediaMetadataRetriever();
+                            try {
+                                r.setDataSource(path);
+                                w = parseInt(r.extractMetadata(
+                                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                                h = parseInt(r.extractMetadata(
+                                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                                if (dur <= 0) dur = parseInt(r.extractMetadata(
+                                        MediaMetadataRetriever.METADATA_KEY_DURATION));
+                            } catch (Exception ignored) { } finally {
+                                try { r.release(); } catch (Exception ignored) { }
+                            }
+                        } else {
+                            w = c.getInt(4);
+                            h = c.getInt(5);
+                        }
                         String uri = ContentUris.withAppendedId(
                                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString();
                         String sub = w + "x" + h + " \u00b7 " + fmtDur(dur) + " \u00b7 "
@@ -2882,8 +2924,12 @@ public class MainActivity extends Activity implements CameraEngine.Listener {
             MediaMetadataRetriever r = new MediaMetadataRetriever();
             try {
                 r.setDataSource(this, android.net.Uri.parse(uriStr));
-                bmp = r.getScaledFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                        224, 126);
+                if (Build.VERSION.SDK_INT >= 27) {
+                    bmp = r.getScaledFrameAtTime(500_000,
+                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 224, 126);
+                } else {
+                    bmp = r.getFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                }
             } catch (Exception ignored) { }
             try { r.release(); } catch (Exception ignored) { }
             if (bmp == null) return;

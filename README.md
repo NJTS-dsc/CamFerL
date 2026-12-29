@@ -1,20 +1,20 @@
 # CamFerL
 
-Cámara manual para Android 10 o superior: vídeo 4K, open gate 4:3, cámara lenta 720p120, giroscopio para Gyroflow y monitor WiFi. Gratis, sin cuentas, sin telemetría y open source (MIT).
+Cámara manual para Android 8.0 o superior: vídeo 4K, open gate 4:3, cámara lenta 720p120, giroscopio para Gyroflow y monitor WiFi. Gratis, sin cuentas, sin telemetría y open source (MIT).
 
 <p align="center">
-  <a href="https://github.com/NJTS-dsc/CamFerL/releases/download/v0.31/CamFerL-0.31.apk">
-    <img src="https://img.shields.io/badge/Descargar%20CamFerL%200.31%20(APK)-e0352b?style=for-the-badge&logo=android&logoColor=white" alt="Descargar CamFerL 0.31 (APK)" height="56">
+  <a href="https://github.com/NJTS-dsc/CamFerL/releases/download/v0.32/CamFerL-0.32.apk">
+    <img src="https://img.shields.io/badge/Descargar%20CamFerL%200.32%20(APK)-e0352b?style=for-the-badge&logo=android&logoColor=white" alt="Descargar CamFerL 0.32 (APK)" height="56">
   </a>
 </p>
 
 <p align="center">
-  Versión 0.31 · 353 KB · Android 10+ · <a href="https://github.com/NJTS-dsc/CamFerL/releases/latest">Notas de la versión y descargas</a>
+  Versión 0.32 · 166 KB · Android 8.0+ · <a href="https://github.com/NJTS-dsc/CamFerL/releases/latest">Notas de la versión y descargas</a>
 </p>
 
 ## Solo quiero probarla
 
-**Requisitos:** Android 10 o superior (API 29+) y cámara trasera. Si el teléfono solo tiene cámara frontal, la app la usa como respaldo. No hace falta root, cuenta ni conexión.
+**Requisitos:** Android 8.0 o superior (API 26+) y cámara trasera. Si el teléfono solo tiene cámara frontal, la app la usa como respaldo. No hace falta root, cuenta ni conexión.
 
 **Instalar en 3 pasos:**
 
